@@ -49,6 +49,8 @@ class SecureWipeApp {
                     si.osInfo(),
                     si.system()
                 ]);
+
+                console.log(diskLayout);
                 
                 return {
                     success: true,
