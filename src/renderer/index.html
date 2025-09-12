@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureWipe Pro - Professional Data Wiping Solution</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <i class="fas fa-shield-alt logo-icon"></i>
+                    <h1>SecureWipe Pro</h1>
+                    <span class="version">v1.0</span>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-outline" id="verifyBtn">
+                        <i class="fas fa-certificate"></i>
+                        Verify Certificate
+                    </button>
+                    <button class="btn btn-outline" id="helpBtn">
+                        <i class="fas fa-question-circle"></i>
+                        Help
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Navigation Tabs -->
+            <nav class="tab-navigation">
+                <button class="tab-btn active" data-tab="scan">
+                    <i class="fas fa-search"></i>
+                    System Scan
+                </button>
+                <button class="tab-btn" data-tab="wipe">
+                    <i class="fas fa-eraser"></i>
+                    Secure Wipe
+                </button>
+                <button class="tab-btn" data-tab="certificate">
+                    <i class="fas fa-certificate"></i>
+                    Certificate
+                </button>
+            </nav>
+
+            <!-- Tab Content -->
+            <div class="tab-content">
+                <!-- System Scan Tab -->
+                <div class="tab-panel active" id="scan-panel">
+                    <div class="panel-header">
+                        <h2>System Storage Detection</h2>
+                        <p>Scan your system to detect all storage devices including hidden areas</p>
+                    </div>
+                    
+                    <div class="scan-controls">
+                        <button class="btn btn-primary" id="scanBtn">
+                            <i class="fas fa-search"></i>
+                            Start System Scan
+                        </button>
+                        <div class="scan-options">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="deepScan" checked>
+                                <span class="checkmark"></span>
+                                Deep scan (includes HPA/DCO areas)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="scan-results" id="scanResults" style="display: none;">
+                        <h3>Detected Storage Devices</h3>
+                        <div class="devices-grid" id="devicesGrid"></div>
+                    </div>
+
+                    <div class="system-info" id="systemInfo" style="display: none;">
+                        <h3>System Information</h3>
+                        <div class="info-grid" id="infoGrid"></div>
+                    </div>
+                </div>
+
+                <!-- Secure Wipe Tab -->
+                <div class="tab-panel" id="wipe-panel">
+                    <div class="panel-header">
+                        <h2>Secure Data Wiping</h2>
+                        <p>NIST SP 800-88 compliant secure data destruction</p>
+                    </div>
+
+                    <div class="wipe-configuration">
+                        <div class="config-section">
+                            <h3>Device Selection</h3>
+                            <select class="form-select" id="deviceSelect">
+                                <option value="">Select a device to wipe</option>
+                            </select>
+                        </div>
+
+                        <div class="config-section">
+                            <h3>Wipe Standard</h3>
+                            <div class="standards-grid">
+                                <label class="radio-card">
+                                    <input type="radio" name="standard" value="NIST-SP-800-88" checked>
+                                    <div class="card-content">
+                                        <h4>NIST SP 800-88</h4>
+                                        <p>Government standard (1 pass)</p>
+                                        <span class="badge recommended">Recommended</span>
+                                    </div>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="standard" value="DoD-5220.22-M">
+                                    <div class="card-content">
+                                        <h4>DoD 5220.22-M</h4>
+                                        <p>Military standard (3 passes)</p>
+                                        <span class="badge military">Military</span>
+                                    </div>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="standard" value="Gutmann">
+                                    <div class="card-content">
+                                        <h4>Gutmann Method</h4>
+                                        <p>Maximum security (35 passes)</p>
+                                        <span class="badge maximum">Maximum</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="config-section">
+                            <h3>Additional Options</h3>
+                            <div class="options-grid">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="verification" checked>
+                                    <span class="checkmark"></span>
+                                    Verify wipe completion
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="generateCert" checked>
+                                    <span class="checkmark"></span>
+                                    Generate certificate
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="warning-section" id="warningSection">
+                        <div class="warning-card">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <div class="warning-content">
+                                <h3>⚠️ CRITICAL WARNING</h3>
+                                <p>This operation will <strong>permanently destroy</strong> all data on the selected device. This action cannot be undone.</p>
+                                <ul>
+                                    <li>All files, folders, and system data will be irreversibly erased</li>
+                                    <li>The device will need to be reformatted after wiping</li>
+                                    <li>Ensure you have backed up any important data</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <div class="confirmation-section">
+                            <label class="checkbox-label danger">
+                                <input type="checkbox" id="confirmWipe">
+                                <span class="checkmark"></span>
+                                I understand that this will permanently destroy all data
+                            </label>
+                            <button class="btn btn-danger" id="startWipeBtn" disabled>
+                                <i class="fas fa-eraser"></i>
+                                Start Secure Wipe
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Wipe Progress -->
+                    <div class="wipe-progress" id="wipeProgress" style="display: none;">
+                        <div class="progress-header">
+                            <h3>Wiping in Progress</h3>
+                            <button class="btn btn-outline btn-sm" id="stopWipeBtn">
+                                <i class="fas fa-stop"></i>
+                                Emergency Stop
+                            </button>
+                        </div>
+                        
+                        <div class="progress-info">
+                            <div class="progress-stats">
+                                <div class="stat">
+                                    <span class="label">Current Pass:</span>
+                                    <span class="value" id="currentPass">1 / 1</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="label">Overall Progress:</span>
+                                    <span class="value" id="overallProgress">0%</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="label">Estimated Time:</span>
+                                    <span class="value" id="estimatedTime">Calculating...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="progress-bar-container">
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="progressFill"></div>
+                            </div>
+                            <div class="progress-percentage" id="progressPercentage">0%</div>
+                        </div>
+
+                        <div class="progress-status">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            <span id="progressStatus">Initializing wipe process...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Certificate Tab -->
+                <div class="tab-panel" id="certificate-panel">
+                    <div class="panel-header">
+                        <h2>Wipe Certificate</h2>
+                        <p>Digitally signed, tamper-proof certificate of data destruction</p>
+                    </div>
+
+                    <div class="certificate-content" id="certificateContent">
+                        <div class="empty-state">
+                            <i class="fas fa-certificate"></i>
+                            <h3>No Certificate Available</h3>
+                            <p>Complete a secure wipe operation to generate a certificate</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Modals -->
+        <div class="modal" id="verifyModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Verify Certificate</h3>
+                    <button class="modal-close" id="closeVerifyModal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p>Upload a certificate file to verify its authenticity</p>
+                    <div class="file-upload">
+                        <input type="file" id="certificateFile" accept=".json,.pdf">
+                        <label for="certificateFile" class="file-upload-label">
+                            <i class="fas fa-upload"></i>
+                            Choose Certificate File
+                        </label>
+                    </div>
+                    <div class="verification-result" id="verificationResult"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline" id="cancelVerify">Cancel</button>
+                    <button class="btn btn-primary" id="verifyFile">Verify</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal" id="helpModal">
+            <div class="modal-content large">
+                <div class="modal-header">
+                    <h3>Help & Documentation</h3>
+                    <button class="modal-close" id="closeHelpModal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="help-content">
+                        <section>
+                            <h4>About SecureWipe Pro</h4>
+                            <p>SecureWipe Pro is a professional-grade data wiping solution designed for secure IT asset recycling. It complies with NIST SP 800-88 standards and provides tamper-proof certificates.</p>
+                        </section>
+                        
+                        <section>
+                            <h4>Wipe Standards</h4>
+                            <ul>
+                                <li><strong>NIST SP 800-88:</strong> Government-approved single-pass overwrite</li>
+                                <li><strong>DoD 5220.22-M:</strong> Military-grade three-pass overwrite</li>
+                                <li><strong>Gutmann Method:</strong> Maximum security 35-pass overwrite</li>
+                            </ul>
+                        </section>
+                        
+                        <section>
+                            <h4>Safety Guidelines</h4>
+                            <ul>
+                                <li>Always backup important data before wiping</li>
+                                <li>Ensure the device is not in use by other applications</li>
+                                <li>Do not interrupt the wipe process</li>
+                                <li>Verify certificates after completion</li>
+                            </ul>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
