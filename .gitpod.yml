@@ -1,0 +1,12 @@
+tasks:
+  - init: npm install
+    command: npm start
+
+ports:
+  - port: 3000
+    onOpen: open-preview
+
+vscode:
+  extensions:
+    - ms-vscode.vscode-json
+    - bradlc.vscode-tailwindcss

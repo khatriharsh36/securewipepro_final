@@ -57,6 +57,9 @@ class SecureWipeUI {
         document.getElementById('verifyFile').addEventListener('click', () => {
             this.verifyCertificate();
         });
+
+        // Setup drag and drop
+        this.setupDragAndDrop();
     }
 
     setupModalControls() {
@@ -214,22 +217,37 @@ class SecureWipeUI {
     displaySystemInfo(data, container) {
         container.innerHTML = '';
         
+        // Format OS information properly
+        const osName = this.getOSName(data.os.platform, data.os.distro, data.os.release);
+        const architecture = data.os.arch || 'Unknown';
+        const systemModel = data.system.manufacturer && data.system.model 
+            ? `${data.system.manufacturer} ${data.system.model}` 
+            : 'Unknown System';
+        
         const infoCards = [
             {
                 title: 'Operating System',
-                content: `${data.os.platform} ${data.os.release}`
+                content: `${osName} (${architecture})`
             },
             {
-                title: 'System',
-                content: `${data.system.manufacturer || 'Unknown'} ${data.system.model || ''}`
+                title: 'System Model',
+                content: systemModel
+            },
+            {
+                title: 'Hostname',
+                content: data.os.hostname || 'Unknown'
             },
             {
                 title: 'Scan Time',
                 content: new Date(data.timestamp).toLocaleString()
             },
             {
-                title: 'Devices Found',
-                content: `${data.disks.length} storage device(s)`
+                title: 'Storage Devices',
+                content: `${data.disks.length} device(s) detected`
+            },
+            {
+                title: 'System Uptime',
+                content: this.formatUptime(data.os.uptime)
             }
         ];
 
@@ -279,10 +297,11 @@ class SecureWipeUI {
             generateCertificate: generateCert
         };
 
-        // Show progress UI
-        document.getElementById('wipeProgress').style.display = 'block';
+        // Show integrity progress first
+        document.getElementById('integrityProgress').style.display = 'block';
         document.getElementById('warningSection').style.display = 'none';
         this.isWiping = true;
+        this.wipeStartTime = Date.now();
 
         try {
             const result = await ipcRenderer.invoke('start-wipe', options);
@@ -304,26 +323,41 @@ class SecureWipeUI {
             this.showNotification(`Wipe error: ${error.message}`, 'error');
         } finally {
             this.isWiping = false;
+            document.getElementById('integrityProgress').style.display = 'none';
             document.getElementById('wipeProgress').style.display = 'none';
             document.getElementById('warningSection').style.display = 'block';
         }
     }
 
     updateWipeProgress(progress) {
-        document.getElementById('currentPass').textContent = 
-            progress.pass === 'verification' ? 'Verification' : `${progress.pass} / ${progress.totalPasses}`;
-        
-        document.getElementById('overallProgress').textContent = `${Math.round(progress.overallProgress)}%`;
-        document.getElementById('progressFill').style.width = `${progress.overallProgress}%`;
-        document.getElementById('progressPercentage').textContent = `${Math.round(progress.overallProgress)}%`;
-        document.getElementById('progressStatus').textContent = progress.status;
+        if (progress.phase === 'integrity') {
+            // System integrity check phase - show only integrity progress bar
+            document.getElementById('integrityProgress').style.display = 'block';
+            document.getElementById('wipeProgress').style.display = 'none';
+            
+            document.getElementById('integrityProgressFill').style.width = `${progress.passProgress}%`;
+            document.getElementById('integrityProgressPercentage').textContent = `${Math.round(progress.passProgress)}%`;
+            document.getElementById('integrityProgressStatus').innerHTML = `<span style="color: #667eea;">${progress.status}</span>`;
+        } else {
+            // Actual wipe phase - hide integrity, show wipe progress bar
+            document.getElementById('integrityProgress').style.display = 'none';
+            document.getElementById('wipeProgress').style.display = 'block';
+            
+            document.getElementById('currentPass').innerHTML = 
+                progress.pass === 'verification' ? '<span style="color: #f093fb;">🔒 Verification</span>' : `<span style="color: #f093fb;">🔒 Pass ${progress.pass} / ${progress.totalPasses}</span>`;
+            
+            document.getElementById('overallProgress').textContent = `${Math.round(progress.overallProgress)}%`;
+            document.getElementById('progressFill').style.width = `${progress.overallProgress}%`;
+            document.getElementById('progressPercentage').textContent = `${Math.round(progress.overallProgress)}%`;
+            document.getElementById('progressStatus').innerHTML = `<span style="color: #f093fb;">${progress.status}</span>`;
 
-        // Estimate time remaining (simplified)
-        if (progress.overallProgress > 5) {
-            const elapsed = Date.now() - this.wipeStartTime;
-            const estimated = (elapsed / progress.overallProgress) * (100 - progress.overallProgress);
-            const minutes = Math.round(estimated / 60000);
-            document.getElementById('estimatedTime').textContent = `${minutes} minutes`;
+            // Estimate time remaining (simplified)
+            if (progress.overallProgress > 5) {
+                const elapsed = Date.now() - this.wipeStartTime;
+                const estimated = (elapsed / progress.overallProgress) * (100 - progress.overallProgress);
+                const minutes = Math.round(estimated / 60000);
+                document.getElementById('estimatedTime').textContent = `${minutes} minutes`;
+            }
         }
     }
 
@@ -411,26 +445,114 @@ class SecureWipeUI {
             });
 
             if (!result.canceled) {
-                // Save certificate file
-                this.showNotification(`Certificate saved as ${format.toUpperCase()}`, 'success');
+                // Generate and save certificate
+                const certificate = await ipcRenderer.invoke('generate-certificate', this.wipeData);
+                
+                if (certificate.success) {
+                    const saveResult = await ipcRenderer.invoke('save-certificate-file', {
+                        filePath: result.filePath,
+                        format: format,
+                        data: format === 'pdf' ? certificate.certificate.pdf : certificate.certificate.json
+                    });
+                    
+                    if (saveResult.success) {
+                        this.showNotification(`Certificate saved as ${format.toUpperCase()}`, 'success');
+                    } else {
+                        this.showNotification(`Save failed: ${saveResult.error}`, 'error');
+                    }
+                } else {
+                    this.showNotification(`Certificate generation failed: ${certificate.error}`, 'error');
+                }
             }
         } catch (error) {
             this.showNotification(`Save error: ${error.message}`, 'error');
         }
     }
 
-    async verifyCertificate() {
+    setupDragAndDrop() {
+        const dropzone = document.getElementById('certificateDropzone');
         const fileInput = document.getElementById('certificateFile');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const removeBtn = document.getElementById('removeFile');
+
+        // Click to browse
+        dropzone.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                this.handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        // Drag and drop events
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+        });
+
+        dropzone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                this.handleFileSelect(files[0]);
+            }
+        });
+
+        // Remove file
+        removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.clearFileSelection();
+        });
+    }
+
+    handleFileSelect(file) {
+        // Validate file type
+        const validTypes = ['.json', '.pdf'];
+        const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+        
+        if (!validTypes.includes(fileExtension)) {
+            this.showNotification('Please select a JSON or PDF certificate file', 'error');
+            return;
+        }
+
+        // Show file info
+        document.getElementById('fileName').textContent = file.name;
+        document.getElementById('certificateDropzone').style.display = 'none';
+        document.getElementById('fileInfo').style.display = 'flex';
+        
+        // Store file reference
+        this.selectedCertificateFile = file;
+    }
+
+    clearFileSelection() {
+        document.getElementById('certificateFile').value = '';
+        document.getElementById('certificateDropzone').style.display = 'flex';
+        document.getElementById('fileInfo').style.display = 'none';
+        document.getElementById('verificationResult').style.display = 'none';
+        this.selectedCertificateFile = null;
+    }
+
+    async verifyCertificate() {
         const resultDiv = document.getElementById('verificationResult');
         
-        if (!fileInput.files[0]) {
+        if (!this.selectedCertificateFile) {
             this.showNotification('Please select a certificate file', 'error');
             return;
         }
 
         try {
-            const file = fileInput.files[0];
-            const content = await this.readFile(file);
+            const content = await this.readFile(this.selectedCertificateFile);
             
             const result = await ipcRenderer.invoke('verify-certificate', content);
             
@@ -481,8 +603,7 @@ class SecureWipeUI {
         
         // Reset verification modal
         if (modalId === 'verifyModal') {
-            document.getElementById('certificateFile').value = '';
-            document.getElementById('verificationResult').style.display = 'none';
+            this.clearFileSelection();
         }
     }
 
@@ -546,6 +667,48 @@ class SecureWipeUI {
             info: '#667eea'
         };
         return colors[type] || colors.info;
+    }
+
+    getOSName(platform, distro, release) {
+        switch (platform) {
+            case 'win32':
+                return `Windows ${this.getWindowsVersion(release)}`;
+            case 'darwin':
+                return `macOS ${release}`;
+            case 'linux':
+                return distro ? `${distro} ${release}` : `Linux ${release}`;
+            default:
+                return `${platform} ${release}`;
+        }
+    }
+
+    getWindowsVersion(release) {
+        const versions = {
+            '10.0': '10/11',
+            '6.3': '8.1',
+            '6.2': '8',
+            '6.1': '7',
+            '6.0': 'Vista'
+        };
+        
+        const majorMinor = release.split('.').slice(0, 2).join('.');
+        return versions[majorMinor] || release;
+    }
+
+    formatUptime(seconds) {
+        if (!seconds) return 'Unknown';
+        
+        const days = Math.floor(seconds / 86400);
+        const hours = Math.floor((seconds % 86400) / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        
+        if (days > 0) {
+            return `${days}d ${hours}h ${minutes}m`;
+        } else if (hours > 0) {
+            return `${hours}h ${minutes}m`;
+        } else {
+            return `${minutes}m`;
+        }
     }
 }
 

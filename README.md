@@ -41,25 +41,30 @@ SecureWipe Pro is a comprehensive, cross-platform data wiping application design
 
 ## 🚀 Installation
 
+### One-Click Installation
+
+**Windows:**
+```cmd
+git clone https://github.com/yourusername/securewipe-pro.git && cd securewipe-pro && install.bat
+```
+
+**Linux/macOS:**
+```bash
+git clone https://github.com/yourusername/securewipe-pro.git && cd securewipe-pro && chmod +x install.sh && ./install.sh
+```
+
 ### Prerequisites
 - Node.js 16+ 
 - npm or yarn
 - Administrative privileges (for low-level disk access)
 
-### Quick Start
+### Quick Development Setup
 ```bash
-# Clone the repository
-git clone https://github.com/securewipe/pro.git
+# Clone and run
+git clone https://github.com/yourusername/securewipe-pro.git
 cd securewipe-pro
-
-# Install dependencies
 npm install
-
-# Start development server
-npm run dev
-
-# Build for production
-npm run build
+npm start
 ```
 
 ### Platform-Specific Builds

@@ -106,6 +106,27 @@ class SecureWipeApp {
         ipcMain.handle('open-external', async (event, url) => {
             shell.openExternal(url);
         });
+
+        // Save certificate file
+        ipcMain.handle('save-certificate-file', async (event, options) => {
+            try {
+                const { filePath, format, data } = options;
+                
+                if (format === 'pdf') {
+                    // Handle PDF Uint8Array
+                    const buffer = Buffer.from(data);
+                    await require('fs').promises.writeFile(filePath, buffer);
+                } else {
+                    // Save JSON as text
+                    await require('fs').promises.writeFile(filePath, data, 'utf8');
+                }
+                
+                return { success: true };
+            } catch (error) {
+                console.error('Save error:', error);
+                return { success: false, error: error.message };
+            }
+        });
     }
 
     init() {

@@ -172,14 +172,37 @@
                         </div>
                     </div>
 
+                    <!-- System Integrity Check Progress -->
+                    <div class="integrity-progress" id="integrityProgress" style="display: none;">
+                        <div class="progress-header">
+                            <h3>🔍 System Integrity Check</h3>
+                            <span class="phase-indicator">Phase 1 of 2</span>
+                        </div>
+                        
+                        <div class="progress-bar-container">
+                            <div class="progress-bar integrity">
+                                <div class="progress-fill" id="integrityProgressFill"></div>
+                            </div>
+                            <div class="progress-percentage" id="integrityProgressPercentage">0%</div>
+                        </div>
+
+                        <div class="progress-status">
+                            <i class="fas fa-shield-alt"></i>
+                            <span id="integrityProgressStatus">Initializing system checks...</span>
+                        </div>
+                    </div>
+
                     <!-- Wipe Progress -->
                     <div class="wipe-progress" id="wipeProgress" style="display: none;">
                         <div class="progress-header">
-                            <h3>Wiping in Progress</h3>
-                            <button class="btn btn-outline btn-sm" id="stopWipeBtn">
-                                <i class="fas fa-stop"></i>
-                                Emergency Stop
-                            </button>
+                            <h3>🔒 Secure Wipe Process</h3>
+                            <div class="header-right">
+                                <span class="phase-indicator">Phase 2 of 2</span>
+                                <button class="btn btn-outline btn-sm" id="stopWipeBtn">
+                                    <i class="fas fa-stop"></i>
+                                    Emergency Stop
+                                </button>
+                            </div>
                         </div>
                         
                         <div class="progress-info">
@@ -242,12 +265,20 @@
                 </div>
                 <div class="modal-body">
                     <p>Upload a certificate file to verify its authenticity</p>
-                    <div class="file-upload">
-                        <input type="file" id="certificateFile" accept=".json,.pdf">
-                        <label for="certificateFile" class="file-upload-label">
-                            <i class="fas fa-upload"></i>
-                            Choose Certificate File
-                        </label>
+                    <div class="file-upload-container">
+                        <div class="file-upload-dropzone" id="certificateDropzone">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <h4>Drag & Drop Certificate Here</h4>
+                            <p>or click to browse</p>
+                            <input type="file" id="certificateFile" accept=".json,.pdf" hidden>
+                        </div>
+                        <div class="file-info" id="fileInfo" style="display: none;">
+                            <i class="fas fa-file-alt"></i>
+                            <span class="file-name" id="fileName"></span>
+                            <button class="btn-remove" id="removeFile">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="verification-result" id="verificationResult"></div>
                 </div>

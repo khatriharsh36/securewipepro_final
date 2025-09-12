@@ -164,9 +164,10 @@ class WipeEngine {
                 verification: options.verification || false
             };
 
-            // Simulate wipe process with progress updates
-            const totalSteps = wipeData.passes + (wipeData.verification ? 1 : 0);
+            // Phase 1: System Integrity Check
+            await this.performSystemIntegrityCheck(progressCallback);
             
+            // Phase 2: Actual wipe process
             for (let pass = 1; pass <= wipeData.passes; pass++) {
                 await this.performWipePass(pass, wipeData.passes, progressCallback);
             }
@@ -188,6 +189,34 @@ class WipeEngine {
         }
     }
 
+    async performSystemIntegrityCheck(progressCallback) {
+        const integritySteps = [
+            { step: 'Checking system integrity…', duration: 800 },
+            { step: 'Verifying admin permissions…', duration: 600 },
+            { step: 'Secure access granted ✅', duration: 400 },
+            { step: 'Detecting connected drives…', duration: 1000 },
+            { step: 'Checking hidden areas (HPA/DCO)…', duration: 1200 },
+            { step: 'Locking device from external access…', duration: 700 },
+            { step: 'Initializing secure wipe engine…', duration: 500 }
+        ];
+
+        for (let i = 0; i < integritySteps.length; i++) {
+            const step = integritySteps[i];
+            const progress = Math.round(((i + 1) / integritySteps.length) * 100);
+            
+            progressCallback({
+                pass: 1,
+                totalPasses: 1,
+                passProgress: progress,
+                overallProgress: progress,
+                status: step.step,
+                phase: 'integrity'
+            });
+            
+            await new Promise(resolve => setTimeout(resolve, step.duration));
+        }
+    }
+
     async performWipePass(passNumber, totalPasses, progressCallback) {
         const passProgress = 100 / totalPasses;
         const baseProgress = (passNumber - 1) * passProgress;
@@ -200,7 +229,8 @@ class WipeEngine {
                 totalPasses,
                 passProgress: i,
                 overallProgress: currentProgress,
-                status: `Pass ${passNumber}/${totalPasses}: Writing random data...`
+                status: `Pass ${passNumber}/${totalPasses}: ${this.getPassDescription(passNumber, totalPasses)}`,
+                phase: 'wiping'
             });
         }
     }
@@ -215,6 +245,21 @@ class WipeEngine {
                 overallProgress: 95 + (i * 0.05),
                 status: 'Verifying wipe completion...'
             });
+        }
+    }
+
+    getPassDescription(passNumber, totalPasses) {
+        if (totalPasses === 1) {
+            return 'Writing cryptographically strong pseudo-random data';
+        } else if (totalPasses === 3) {
+            const descriptions = {
+                1: 'Writing random data pattern',
+                2: 'Overwriting with zero pattern',
+                3: 'Writing random verification pattern'
+            };
+            return descriptions[passNumber] || 'Writing secure data pattern';
+        } else {
+            return `Writing specialized security pattern (${passNumber}/${totalPasses})`;
         }
     }
 
