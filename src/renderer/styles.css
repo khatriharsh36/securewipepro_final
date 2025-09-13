@@ -951,3 +951,755 @@ body {
         left: 100%;
     }
 }
+
+/* Scanning Progress Styles */
+.scanning-container {
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 24px;
+    animation: slideIn 0.3s ease-out;
+}
+
+.scanning-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.scanning-icon {
+    font-size: 48px;
+    color: #667eea;
+    margin-bottom: 16px;
+}
+
+.scanning-header h3 {
+    color: #1a202c;
+    margin: 0 0 8px 0;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.scanning-header p {
+    color: #4a5568;
+    margin: 0;
+    font-size: 16px;
+}
+
+.progress-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.progress-container .progress-bar {
+    flex: 1;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-container .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+    width: 0%;
+}
+
+.progress-container span {
+    font-weight: 600;
+    color: #4a5568;
+    min-width: 40px;
+    text-align: right;
+}
+
+.scan-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.scan-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.scan-step.active {
+    border-color: #667eea;
+    background: #f7fafc;
+    transform: translateX(4px);
+}
+
+.scan-step.completed {
+    border-color: #48bb78;
+    background: #f0fff4;
+}
+
+.step-icon {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #4a5568;
+    font-size: 14px;
+}
+
+.scan-step.active .step-icon {
+    background: #667eea;
+    color: white;
+    animation: pulse 2s infinite;
+}
+
+.scan-step.completed .step-icon {
+    background: #48bb78;
+    color: white;
+}
+
+.scan-step span {
+    flex: 1;
+    font-weight: 500;
+    color: #2d3748;
+}
+
+.step-status {
+    font-size: 18px;
+    transition: all 0.3s ease;
+}
+
+.step-status.pending {
+    color: #a0aec0;
+}
+
+.step-status.active {
+    color: #667eea;
+    animation: spin 2s linear infinite;
+}
+
+.step-status.completed {
+    color: #48bb78;
+}
+
+.scan-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    padding: 16px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.detail-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+}
+
+.detail-item span:first-child {
+    color: #4a5568;
+    font-weight: 500;
+}
+
+.detail-item span:last-child {
+    color: #1a202c;
+    font-weight: 600;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+/* Settings Panel Styles */
+.settings-container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.settings-section {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #f1f5f9;
+}
+
+.section-header i {
+    font-size: 20px;
+    color: #667eea;
+}
+
+.section-header h3 {
+    color: #1a202c;
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.settings-grid {
+    display: grid;
+    gap: 20px;
+}
+
+.setting-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.setting-label {
+    flex: 1;
+    cursor: default;
+}
+
+.setting-label span {
+    font-weight: 500;
+    color: #2d3748;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.setting-label p {
+    font-size: 14px;
+    color: #64748b;
+    margin: 0;
+    line-height: 1.4;
+}
+
+.setting-item .form-select {
+    min-width: 200px;
+    margin: 0;
+}
+
+.file-path-input {
+    display: flex;
+    gap: 8px;
+    min-width: 300px;
+}
+
+.file-path-input .form-input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: white;
+    font-size: 14px;
+}
+
+.file-path-input .btn {
+    padding: 8px 12px;
+    font-size: 14px;
+}
+
+.settings-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 24px;
+    background: #f8fafc;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+/* Dark Theme Styles */
+body.dark-theme {
+    background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+    color: #e2e8f0;
+}
+
+body.dark-theme .app-header {
+    background: rgba(26, 32, 44, 0.95);
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+body.dark-theme .tab-content {
+    background: rgba(26, 32, 44, 0.95);
+    color: #e2e8f0;
+}
+
+body.dark-theme .settings-section {
+    background: #2d3748;
+    border-color: #4a5568;
+    color: #e2e8f0;
+}
+
+body.dark-theme .setting-item {
+    background: #374151;
+    border-color: #4a5568;
+}
+
+body.dark-theme .section-header {
+    border-bottom-color: #4a5568;
+}
+
+body.dark-theme .section-header h3 {
+    color: #e2e8f0;
+}
+
+body.dark-theme .setting-label span {
+    color: #e2e8f0;
+}
+
+body.dark-theme .setting-label p {
+    color: #a0aec0;
+}
+
+body.dark-theme .form-select,
+body.dark-theme .form-input {
+    background: #374151;
+    border-color: #4a5568;
+    color: #e2e8f0;
+}
+
+body.dark-theme .settings-actions {
+    background: #374151;
+    border-color: #4a5568;
+}
+
+/* Responsive Settings */
+@media (max-width: 768px) {
+    .settings-container {
+        padding: 0;
+    }
+    
+    .setting-item {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+    
+    .setting-item .form-select {
+        min-width: auto;
+        width: 100%;
+    }
+    
+    .file-path-input {
+        min-width: auto;
+        flex-direction: column;
+    }
+    
+    .settings-actions {
+        flex-direction: column;
+    }
+}
+/* Enhanced Device Card Styles */
+.device-card {
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    border: 2px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 20px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+}
+
+.device-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.device-card:hover {
+    border-color: #667eea;
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+    transform: translateY(-2px);
+}
+
+.device-card:hover::before {
+    opacity: 1;
+}
+
+.device-card.selected {
+    border-color: #667eea;
+    background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.2);
+}
+
+.device-card.selected::before {
+    opacity: 1;
+}
+
+.device-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.device-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+    border-radius: 10px;
+    font-size: 20px;
+}
+
+.brand-logo {
+    font-size: 24px;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+}
+
+.device-title {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.device-name {
+    font-weight: 600;
+    color: #1a202c;
+    font-size: 16px;
+    line-height: 1.2;
+}
+
+.device-model {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 400;
+}
+
+.health-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.health-indicator.excellent {
+    background: #f0fff4;
+    color: #22543d;
+    border: 1px solid #9ae6b4;
+}
+
+.health-indicator.good {
+    background: #f0fff4;
+    color: #22543d;
+    border: 1px solid #9ae6b4;
+}
+
+.health-indicator.fair {
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fbbf24;
+}
+
+.health-indicator.poor {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #f87171;
+}
+
+.device-specs {
+    margin-bottom: 16px;
+}
+
+.spec-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.spec-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.spec-item i {
+    color: #667eea;
+    font-size: 14px;
+    width: 16px;
+    text-align: center;
+}
+
+.spec-item div {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.spec-label {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.spec-value {
+    font-size: 13px;
+    color: #1a202c;
+    font-weight: 600;
+}
+
+.device-metrics {
+    margin-bottom: 16px;
+}
+
+.metric {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.metric-label {
+    font-size: 12px;
+    color: #4a5568;
+    font-weight: 500;
+    min-width: 80px;
+}
+
+.metric-bar {
+    flex: 1;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.metric-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.metric-fill.excellent,
+.metric-fill.good {
+    background: linear-gradient(90deg, #48bb78 0%, #38a169 100%);
+}
+
+.metric-fill.fair {
+    background: linear-gradient(90deg, #ed8936 0%, #dd6b20 100%);
+}
+
+.metric-fill.poor {
+    background: linear-gradient(90deg, #e53e3e 0%, #c53030 100%);
+}
+
+.metric-fill.wear {
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+}
+
+.metric-value {
+    font-size: 12px;
+    color: #2d3748;
+    font-weight: 600;
+    min-width: 35px;
+    text-align: right;
+}
+
+.device-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.wipe-estimate {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #4a5568;
+}
+
+.wipe-estimate i {
+    color: #667eea;
+}
+
+.wipe-estimate strong {
+    color: #1a202c;
+}
+
+.device-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-device-info {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: #f1f5f9;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #64748b;
+}
+
+.btn-device-info:hover {
+    background: #667eea;
+    color: white;
+    transform: scale(1.05);
+}
+
+/* Dark Theme Device Cards */
+body.dark-theme .device-card {
+    background: linear-gradient(135deg, #2d3748 0%, #374151 100%);
+    border-color: #4a5568;
+    color: #e2e8f0;
+}
+
+body.dark-theme .device-card:hover {
+    border-color: #667eea;
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.25);
+}
+
+body.dark-theme .device-header {
+    border-bottom-color: #4a5568;
+}
+
+body.dark-theme .device-brand {
+    background: linear-gradient(135deg, #374151 0%, #4a5568 100%);
+}
+
+body.dark-theme .device-name {
+    color: #e2e8f0;
+}
+
+body.dark-theme .device-model {
+    color: #a0aec0;
+}
+
+body.dark-theme .spec-item {
+    background: #374151;
+    border-color: #4a5568;
+}
+
+body.dark-theme .spec-value {
+    color: #e2e8f0;
+}
+
+body.dark-theme .metric-bar {
+    background: #4a5568;
+}
+
+body.dark-theme .device-footer {
+    border-top-color: #4a5568;
+}
+
+body.dark-theme .wipe-estimate {
+    color: #a0aec0;
+}
+
+body.dark-theme .wipe-estimate strong {
+    color: #e2e8f0;
+}
+
+body.dark-theme .btn-device-info {
+    background: #374151;
+    color: #a0aec0;
+}
+
+body.dark-theme .btn-device-info:hover {
+    background: #667eea;
+    color: white;
+}
+
+/* Responsive Device Cards */
+@media (max-width: 768px) {
+    .devices-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .device-header {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    
+    .health-indicator {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .spec-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    
+    .device-footer {
+        flex-direction: column;
+        gap: 8px;
+        align-items: stretch;
+        text-align: center;
+    }
+}

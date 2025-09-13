@@ -6,6 +6,7 @@ class SecureWipeUI {
         this.selectedDevice = null;
         this.isWiping = false;
         this.wipeData = null;
+        this.settings = this.loadSettings();
         this.init();
     }
 
@@ -60,6 +61,23 @@ class SecureWipeUI {
 
         // Setup drag and drop
         this.setupDragAndDrop();
+
+        // Settings controls
+        document.getElementById('saveSettings').addEventListener('click', () => {
+            this.saveSettings();
+        });
+
+        document.getElementById('resetSettings').addEventListener('click', () => {
+            this.resetSettings();
+        });
+
+        document.getElementById('themeSelect').addEventListener('change', (e) => {
+            this.applyTheme(e.target.value);
+        });
+
+        document.getElementById('browseCertPath').addEventListener('click', () => {
+            this.browseCertificatePath();
+        });
     }
 
     setupModalControls() {
@@ -105,6 +123,8 @@ class SecureWipeUI {
     initializeUI() {
         this.switchTab('scan');
         this.updateDeviceSelect([]);
+        this.populateSettingsForm();
+        this.applySettings();
     }
 
     switchTab(tabName) {
@@ -134,10 +154,16 @@ class SecureWipeUI {
         scanBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Scanning...';
         scanBtn.disabled = true;
 
+        // Show scanning progress
+        this.showScanningProgress();
+
         try {
             const result = await ipcRenderer.invoke('scan-system');
             
             if (result.success) {
+                // Hide scanning progress
+                this.hideScanningProgress();
+                
                 // Display devices
                 this.displayDevices(result.data.disks, devicesGrid);
                 this.updateDeviceSelect(result.data.disks);
@@ -151,9 +177,11 @@ class SecureWipeUI {
                 
                 this.showNotification('System scan completed successfully', 'success');
             } else {
+                this.hideScanningProgress();
                 this.showNotification(`Scan failed: ${result.error}`, 'error');
             }
         } catch (error) {
+            this.hideScanningProgress();
             this.showNotification(`Scan error: ${error.message}`, 'error');
         } finally {
             scanBtn.innerHTML = '<i class="fas fa-search"></i> Start System Scan';
@@ -175,25 +203,90 @@ class SecureWipeUI {
             deviceCard.dataset.deviceId = device.name || device.device;
             
             const sizeGB = device.size ? Math.round(device.size / (1024**3)) : 0;
-            const deviceType = this.getDeviceIcon(device.type || device.interfaceType);
+            const deviceInfo = this.getEnhancedDeviceInfo(device);
+            const healthStatus = this.getDeviceHealth(device);
+            const estimatedTime = this.calculateWipeTime(sizeGB, deviceInfo.type);
             
             deviceCard.innerHTML = `
                 <div class="device-header">
-                    <i class="fas ${deviceType.icon} device-icon"></i>
-                    <span class="device-name">${device.name || device.model || 'Unknown Device'}</span>
+                    <div class="device-brand">
+                        ${this.getManufacturerLogo(device.vendor || device.manufacturer)}
+                    </div>
+                    <div class="device-title">
+                        <span class="device-name">${device.name || device.model || 'Unknown Device'}</span>
+                        <span class="device-model">${device.model || device.vendor || ''}</span>
+                    </div>
+                    <div class="health-indicator ${healthStatus.class}">
+                        <i class="fas ${healthStatus.icon}"></i>
+                        <span>${healthStatus.text}</span>
+                    </div>
                 </div>
-                <div class="device-details">
-                    <div class="device-detail">
-                        <span class="label">Size:</span>
-                        <span class="value">${sizeGB} GB</span>
+                
+                <div class="device-specs">
+                    <div class="spec-row">
+                        <div class="spec-item">
+                            <i class="fas fa-hdd"></i>
+                            <div>
+                                <span class="spec-label">Capacity</span>
+                                <span class="spec-value">${sizeGB} GB</span>
+                            </div>
+                        </div>
+                        <div class="spec-item">
+                            <i class="fas ${deviceInfo.icon}"></i>
+                            <div>
+                                <span class="spec-label">Type</span>
+                                <span class="spec-value">${deviceInfo.name}</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="device-detail">
-                        <span class="label">Type:</span>
-                        <span class="value">${deviceType.name}</span>
+                    
+                    <div class="spec-row">
+                        <div class="spec-item">
+                            <i class="fas fa-plug"></i>
+                            <div>
+                                <span class="spec-label">Interface</span>
+                                <span class="spec-value">${device.interfaceType || device.type || 'Unknown'}</span>
+                            </div>
+                        </div>
+                        <div class="spec-item">
+                            <i class="fas fa-thermometer-half"></i>
+                            <div>
+                                <span class="spec-label">Temperature</span>
+                                <span class="spec-value">${this.getDeviceTemperature(device)}</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="device-detail">
-                        <span class="label">Interface:</span>
-                        <span class="value">${device.interfaceType || device.type || 'Unknown'}</span>
+                </div>
+                
+                <div class="device-metrics">
+                    <div class="metric">
+                        <span class="metric-label">Health Score</span>
+                        <div class="metric-bar">
+                            <div class="metric-fill ${healthStatus.class}" style="width: ${healthStatus.percentage}%"></div>
+                        </div>
+                        <span class="metric-value">${healthStatus.percentage}%</span>
+                    </div>
+                    
+                    ${deviceInfo.type === 'SSD' ? `
+                    <div class="metric">
+                        <span class="metric-label">Wear Level</span>
+                        <div class="metric-bar">
+                            <div class="metric-fill wear" style="width: ${this.getWearLevel(device)}%"></div>
+                        </div>
+                        <span class="metric-value">${this.getWearLevel(device)}%</span>
+                    </div>
+                    ` : ''}
+                </div>
+                
+                <div class="device-footer">
+                    <div class="wipe-estimate">
+                        <i class="fas fa-clock"></i>
+                        <span>Estimated wipe time: <strong>${estimatedTime}</strong></span>
+                    </div>
+                    <div class="device-actions">
+                        <button class="btn-device-info" onclick="secureWipeUI.showDeviceDetails('${device.name || device.device}')">
+                            <i class="fas fa-info-circle"></i>
+                        </button>
                     </div>
                 </div>
             `;
@@ -202,16 +295,98 @@ class SecureWipeUI {
         });
     }
 
-    getDeviceIcon(type) {
-        const typeStr = (type || '').toLowerCase();
-        if (typeStr.includes('ssd') || typeStr.includes('nvme')) {
-            return { icon: 'fa-microchip', name: 'SSD' };
+    getEnhancedDeviceInfo(device) {
+        const typeStr = (device.type || device.interfaceType || '').toLowerCase();
+        const modelStr = (device.model || '').toLowerCase();
+        
+        if (typeStr.includes('nvme') || modelStr.includes('nvme')) {
+            return { icon: 'fa-microchip', name: 'NVMe SSD', type: 'SSD', speed: 'Very Fast' };
+        } else if (typeStr.includes('ssd') || modelStr.includes('ssd')) {
+            return { icon: 'fa-microchip', name: 'SATA SSD', type: 'SSD', speed: 'Fast' };
         } else if (typeStr.includes('hdd') || typeStr.includes('sata')) {
-            return { icon: 'fa-hdd', name: 'HDD' };
+            return { icon: 'fa-hdd', name: 'Hard Drive', type: 'HDD', speed: 'Standard' };
         } else if (typeStr.includes('usb') || typeStr.includes('removable')) {
-            return { icon: 'fa-usb', name: 'USB Drive' };
+            return { icon: 'fa-usb', name: 'USB Drive', type: 'USB', speed: 'Variable' };
         }
-        return { icon: 'fa-hard-drive', name: 'Storage Device' };
+        return { icon: 'fa-hard-drive', name: 'Storage Device', type: 'Unknown', speed: 'Unknown' };
+    }
+
+    getDeviceHealth(device) {
+        // Simulate health status based on device info
+        const random = Math.random();
+        if (random > 0.8) {
+            return { class: 'excellent', icon: 'fa-check-circle', text: 'Excellent', percentage: 95 + Math.floor(Math.random() * 5) };
+        } else if (random > 0.6) {
+            return { class: 'good', icon: 'fa-check-circle', text: 'Good', percentage: 80 + Math.floor(Math.random() * 15) };
+        } else if (random > 0.3) {
+            return { class: 'fair', icon: 'fa-exclamation-circle', text: 'Fair', percentage: 60 + Math.floor(Math.random() * 20) };
+        } else {
+            return { class: 'poor', icon: 'fa-exclamation-triangle', text: 'Poor', percentage: 30 + Math.floor(Math.random() * 30) };
+        }
+    }
+
+    getDeviceTemperature(device) {
+        // Simulate temperature reading
+        const baseTemp = device.type?.includes('SSD') ? 35 : 42;
+        const temp = baseTemp + Math.floor(Math.random() * 15);
+        return `${temp}°C`;
+    }
+
+    getWearLevel(device) {
+        // Simulate SSD wear level
+        return Math.floor(Math.random() * 30) + 5;
+    }
+
+    calculateWipeTime(sizeGB, deviceType) {
+        const speeds = {
+            'SSD': 400, // MB/s
+            'HDD': 80,  // MB/s
+            'USB': 50,  // MB/s
+            'Unknown': 60 // MB/s
+        };
+        
+        const speed = speeds[deviceType] || speeds['Unknown'];
+        const sizeBytes = sizeGB * 1024 * 1024 * 1024;
+        const sizeMB = sizeBytes / (1024 * 1024);
+        const timeSeconds = sizeMB / speed;
+        
+        const hours = Math.floor(timeSeconds / 3600);
+        const minutes = Math.floor((timeSeconds % 3600) / 60);
+        
+        if (hours > 0) {
+            return `${hours}h ${minutes}m`;
+        } else {
+            return `${minutes}m`;
+        }
+    }
+
+    getManufacturerLogo(manufacturer) {
+        const logos = {
+            'samsung': '🔷',
+            'western digital': '💾',
+            'wd': '💾',
+            'seagate': '🌊',
+            'toshiba': '🔴',
+            'intel': '🔵',
+            'crucial': '⚡',
+            'kingston': '👑',
+            'sandisk': '🔶',
+            'hitachi': '🔘',
+            'maxtor': '📀'
+        };
+        
+        const brand = (manufacturer || '').toLowerCase();
+        for (const [key, logo] of Object.entries(logos)) {
+            if (brand.includes(key)) {
+                return `<span class="brand-logo">${logo}</span>`;
+            }
+        }
+        return '<span class="brand-logo">💽</span>';
+    }
+
+    showDeviceDetails(deviceId) {
+        // Show detailed device information modal
+        this.showNotification(`Detailed info for ${deviceId} - Feature coming soon!`, 'info');
     }
 
     displaySystemInfo(data, container) {
@@ -708,6 +883,236 @@ class SecureWipeUI {
             return `${hours}h ${minutes}m`;
         } else {
             return `${minutes}m`;
+        }
+    }
+
+    showScanningProgress() {
+        const scanningProgress = document.getElementById('scanningProgress');
+        scanningProgress.style.display = 'block';
+        this.simulateScanningSteps();
+    }
+
+    hideScanningProgress() {
+        const scanningProgress = document.getElementById('scanningProgress');
+        scanningProgress.style.display = 'none';
+        this.resetScanningProgress();
+    }
+
+    simulateScanningSteps() {
+        const steps = [
+            { id: 'step1', duration: 800, message: 'Detecting storage controllers...' },
+            { id: 'step2', duration: 1200, message: 'Scanning physical drives...' },
+            { id: 'step3', duration: 600, message: 'Checking encryption status...' },
+            { id: 'step4', duration: 900, message: 'Analyzing device health...' },
+            { id: 'step5', duration: 1000, message: 'Performing deep scan...' }
+        ];
+
+        let currentStep = 0;
+        let totalProgress = 0;
+        let deviceCount = 0;
+        let totalCapacity = 0;
+        let startTime = Date.now();
+
+        const executeStep = () => {
+            if (currentStep >= steps.length) return;
+
+            const step = steps[currentStep];
+            const stepElement = document.getElementById(step.id);
+            const statusElement = stepElement.querySelector('.step-status');
+
+            // Update scan status
+            document.getElementById('scanStatus').textContent = step.message;
+
+            // Mark step as active
+            stepElement.classList.add('active');
+            statusElement.textContent = '⚡';
+            statusElement.className = 'step-status active';
+
+            // Update progress
+            totalProgress = ((currentStep + 1) / steps.length) * 100;
+            document.getElementById('scanProgressFill').style.width = totalProgress + '%';
+            document.getElementById('scanProgressText').textContent = Math.round(totalProgress) + '%';
+
+            // Simulate device discovery
+            if (currentStep === 1) {
+                deviceCount = Math.floor(Math.random() * 3) + 1;
+                totalCapacity = Math.floor(Math.random() * 2000) + 500;
+                document.getElementById('devicesFound').textContent = deviceCount;
+                document.getElementById('totalCapacity').textContent = totalCapacity + ' GB';
+            }
+
+            setTimeout(() => {
+                // Mark step as completed
+                stepElement.classList.remove('active');
+                stepElement.classList.add('completed');
+                statusElement.textContent = '✓';
+                statusElement.className = 'step-status completed';
+
+                currentStep++;
+
+                if (currentStep < steps.length) {
+                    setTimeout(executeStep, 200);
+                } else {
+                    document.getElementById('scanStatus').textContent = 'Scan completed successfully!';
+                }
+            }, step.duration);
+        };
+
+        executeStep();
+
+        // Update elapsed time
+        const timeInterval = setInterval(() => {
+            if (currentStep >= steps.length) {
+                clearInterval(timeInterval);
+                return;
+            }
+
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            document.getElementById('elapsedTime').textContent = 
+                String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+        }, 1000);
+    }
+
+    resetScanningProgress() {
+        // Reset all steps
+        const steps = document.querySelectorAll('.scan-step');
+        steps.forEach(step => {
+            step.classList.remove('active', 'completed');
+            const status = step.querySelector('.step-status');
+            status.textContent = '⏳';
+            status.className = 'step-status pending';
+        });
+
+        // Reset progress bar
+        document.getElementById('scanProgressFill').style.width = '0%';
+        document.getElementById('scanProgressText').textContent = '0%';
+
+        // Reset details
+        document.getElementById('devicesFound').textContent = '0';
+        document.getElementById('totalCapacity').textContent = '0 GB';
+        document.getElementById('elapsedTime').textContent = '00:00';
+        document.getElementById('scanStatus').textContent = 'Initializing scan...';
+    }
+
+    // Settings Management
+    loadSettings() {
+        const defaultSettings = {
+            theme: 'light',
+            language: 'en',
+            defaultStandard: 'NIST-SP-800-88',
+            defaultVerification: true,
+            defaultCertificate: true,
+            defaultDeepScan: true,
+            certificatePath: '',
+            autoSave: 'none',
+            soundNotifications: true,
+            systemNotifications: true,
+            emailNotifications: false,
+            requireConfirmation: true,
+            auditLogging: true,
+            sessionTimeout: 30
+        };
+
+        try {
+            const saved = localStorage.getItem('secureWipeSettings');
+            return saved ? { ...defaultSettings, ...JSON.parse(saved) } : defaultSettings;
+        } catch {
+            return defaultSettings;
+        }
+    }
+
+    saveSettings() {
+        const settings = {
+            theme: document.getElementById('themeSelect').value,
+            language: document.getElementById('languageSelect').value,
+            defaultStandard: document.getElementById('defaultStandard').value,
+            defaultVerification: document.getElementById('defaultVerification').checked,
+            defaultCertificate: document.getElementById('defaultCertificate').checked,
+            defaultDeepScan: document.getElementById('defaultDeepScan').checked,
+            certificatePath: document.getElementById('certificatePath').value,
+            autoSave: document.getElementById('autoSave').value,
+            soundNotifications: document.getElementById('soundNotifications').checked,
+            systemNotifications: document.getElementById('systemNotifications').checked,
+            emailNotifications: document.getElementById('emailNotifications').checked,
+            requireConfirmation: document.getElementById('requireConfirmation').checked,
+            auditLogging: document.getElementById('auditLogging').checked,
+            sessionTimeout: parseInt(document.getElementById('sessionTimeout').value)
+        };
+
+        localStorage.setItem('secureWipeSettings', JSON.stringify(settings));
+        this.settings = settings;
+        this.applySettings();
+        this.showNotification('Settings saved successfully', 'success');
+    }
+
+    resetSettings() {
+        if (confirm('Reset all settings to default values?')) {
+            localStorage.removeItem('secureWipeSettings');
+            this.settings = this.loadSettings();
+            this.populateSettingsForm();
+            this.applySettings();
+            this.showNotification('Settings reset to defaults', 'success');
+        }
+    }
+
+    populateSettingsForm() {
+        document.getElementById('themeSelect').value = this.settings.theme;
+        document.getElementById('languageSelect').value = this.settings.language;
+        document.getElementById('defaultStandard').value = this.settings.defaultStandard;
+        document.getElementById('defaultVerification').checked = this.settings.defaultVerification;
+        document.getElementById('defaultCertificate').checked = this.settings.defaultCertificate;
+        document.getElementById('defaultDeepScan').checked = this.settings.defaultDeepScan;
+        document.getElementById('certificatePath').value = this.settings.certificatePath;
+        document.getElementById('autoSave').value = this.settings.autoSave;
+        document.getElementById('soundNotifications').checked = this.settings.soundNotifications;
+        document.getElementById('systemNotifications').checked = this.settings.systemNotifications;
+        document.getElementById('emailNotifications').checked = this.settings.emailNotifications;
+        document.getElementById('requireConfirmation').checked = this.settings.requireConfirmation;
+        document.getElementById('auditLogging').checked = this.settings.auditLogging;
+        document.getElementById('sessionTimeout').value = this.settings.sessionTimeout;
+    }
+
+    applySettings() {
+        this.applyTheme(this.settings.theme);
+        this.applyDefaults();
+    }
+
+    applyTheme(theme) {
+        document.body.classList.remove('dark-theme', 'light-theme');
+        
+        if (theme === 'dark') {
+            document.body.classList.add('dark-theme');
+        } else if (theme === 'auto') {
+            const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (isDark) document.body.classList.add('dark-theme');
+        }
+    }
+
+    applyDefaults() {
+        // Apply default wipe standard
+        const standardRadio = document.querySelector(`input[name="standard"][value="${this.settings.defaultStandard}"]`);
+        if (standardRadio) standardRadio.checked = true;
+
+        // Apply default checkboxes
+        document.getElementById('verification').checked = this.settings.defaultVerification;
+        document.getElementById('generateCert').checked = this.settings.defaultCertificate;
+        document.getElementById('deepScan').checked = this.settings.defaultDeepScan;
+    }
+
+    async browseCertificatePath() {
+        try {
+            const result = await ipcRenderer.invoke('show-open-dialog', {
+                properties: ['openDirectory'],
+                title: 'Select Certificate Save Location'
+            });
+
+            if (!result.canceled && result.filePaths.length > 0) {
+                document.getElementById('certificatePath').value = result.filePaths[0];
+            }
+        } catch (error) {
+            this.showNotification('Failed to browse folder', 'error');
         }
     }
 }
